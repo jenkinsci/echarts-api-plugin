@@ -14,7 +14,9 @@ import java.util.Set;
  * aligned, the data points for each data set must contain exactly the same number of values.
  *
  * @author Ullrich Hafner
+ * @deprecated use {@link edu.hm.hafner.echarts.line.LinesDataSet} instead, which uses double values
  */
+@Deprecated(since = "6.3.0")
 public class LinesDataSet {
     private final Map<String, List<Integer>> dataSetSeries = new HashMap<>();
     private final List<String> domainAxisLabels = new ArrayList<>();

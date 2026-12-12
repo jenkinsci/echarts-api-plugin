@@ -14,7 +14,9 @@ import tools.jackson.databind.ObjectMapper;
  * <p>This class will be automatically converted to a JSON object.
  *
  * @author Ullrich Hafner
+ * @deprecated use {@link edu.hm.hafner.echarts.line.LinesChartModel} instead, which uses double values
  */
+@Deprecated(since = "6.3.0")
 @SuppressWarnings("PMD.DataClass")
 @JsonPropertyOrder({
     "domainAxisLabels",
