@@ -16,14 +16,14 @@ class HistogramBucketsTest {
     void shouldCreateNoBucketsWithoutValues() {
         var buckets = HistogramBuckets.distribute(List.of());
 
-        assertThat(buckets).hasNoLabels().hasNoCounts();
+        assertThat(buckets).hasNoLabels().hasNoCounts().hasNoLowerBounds();
     }
 
     @Test
     void shouldCreateSingleBucketForEqualValues() {
         var buckets = HistogramBuckets.distribute(List.of(5L, 5L, 5L));
 
-        assertThat(buckets).hasOnlyLabels("5").hasOnlyCounts(3);
+        assertThat(buckets).hasOnlyLabels("5").hasOnlyCounts(3).hasOnlyLowerBounds(5L);
     }
 
     @Test
@@ -32,6 +32,7 @@ class HistogramBucketsTest {
 
         assertThat(buckets.getLabels()).containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(buckets.getCounts()).containsExactly(1, 1, 1, 0, 0, 0, 1);
+        assertThat(buckets).hasOnlyLowerBounds(1L, 2L, 3L, 4L, 5L, 6L, 7L);
     }
 
     @Test
@@ -43,6 +44,7 @@ class HistogramBucketsTest {
                 .startsWith("0–9", "10–19")
                 .endsWith("90–99");
         assertThat(buckets.getCounts()).containsExactly(1, 1, 2, 1, 1, 1, 1, 1, 0, 1);
+        assertThat(buckets).hasOnlyLowerBounds(0L, 10L, 20L, 30L, 40L, 50L, 60L, 70L, 80L, 90L);
     }
 
     @Test
@@ -60,6 +62,7 @@ class HistogramBucketsTest {
         assertThat(buckets.getLabels())
                 .containsExactly("1", "2–4", "5–9", "10–19", "20–49", "50–99", "100–199", "≥ 200");
         assertThat(buckets.getCounts()).containsExactly(3, 4, 2, 2, 2, 1, 0, 1);
+        assertThat(buckets).hasOnlyLowerBounds(1L, 2L, 5L, 10L, 20L, 50L, 100L, 200L);
     }
 
     @Test
