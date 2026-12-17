@@ -97,3 +97,43 @@ input::-moz-focus-inner,
 input::-moz-focus-outer {
     border: 0;
 }
+
+/* A compact trend chart in a card (see charts/card-trend-chart.jelly): the chart fills the space below the summary of
+   the card. It is placed above a link that covers the card, and the teaser of the card (a summary that usually fills the
+   whole card) gives the chart room. */
+.echarts-card-trend {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 120px;
+    margin-top: 0.75rem;
+}
+
+.jenkins-card__content:has(> .echarts-card-trend, > .echarts-trend-card) {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* A card that only shows a trend chart (see charts/trend-card.jelly) */
+.echarts-trend-card {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    width: 100%;
+}
+
+.echarts-trend-card > .echarts-card-trend {
+    margin-top: 0;
+}
+
+.jenkins-card__content:has(> .echarts-card-trend) > .jenkins-card__teaser {
+    position: static;
+    padding: 0;
+}
+
+.jenkins-card__content:has(> .echarts-card-trend) > .jenkins-card__teaser svg {
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0;
+}

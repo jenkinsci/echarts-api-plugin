@@ -1,0 +1,36 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout" xmlns:c="/charts">
+  <st:documentation>
+    Creates a card that shows a trend chart, e.g. next to the card of a plugin on the build page if the summary of
+    the plugin's card leaves no room for the trend (see card-trend-chart for a trend inside a card). Use it with a
+    {@link io.jenkins.plugins.echarts.BuildTrendChart} to show the results of a build and of the builds before it.
+    The card is not rendered if the trend is not visible.
+
+    <st:attribute name="title" use="required" type="String">
+      A localized title for the card.
+    </st:attribute>
+    <st:attribute name="it" use="required" type="io.jenkins.plugins.echarts.AsyncConfigurableTrendChart">
+      The model of this trend chart, an AsyncConfigurableTrendChart or an AsyncTrendChart.
+    </st:attribute>
+    <st:attribute name="expandable" use="optional" type="String">
+      The URL of a page with more details of the trend, opened by the expand icon of the card.
+    </st:attribute>
+    <st:attribute name="configurationId" use="optional" type="String">
+      See card-trend-chart.
+    </st:attribute>
+    <st:attribute name="job" use="optional" type="hudson.model.Job">
+      See card-trend-chart.
+    </st:attribute>
+    <st:attribute name="urlName" use="optional" type="String">
+      See card-trend-chart.
+    </st:attribute>
+  </st:documentation>
+
+  <j:if test="${it.isTrendVisible()}">
+    <l:card title="${title}" expandable="${expandable}">
+      <div class="echarts-trend-card">
+        <c:card-trend-chart it="${it}" configurationId="${configurationId}" job="${job}" urlName="${urlName}" />
+      </div>
+    </l:card>
+  </j:if>
+</j:jelly>
