@@ -1,0 +1,54 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+  <st:documentation>
+    Creates a compact trend chart that fills the width of a card, e.g. the card of a plugin on the build page. Use it
+    with a {@link io.jenkins.plugins.echarts.BuildTrendChart} to show the results of a build and of the builds before
+    it. The model of the chart will be loaded asynchronously using an Ajax call after the document has been loaded.
+    The chart is not rendered if the trend is not visible.
+
+    <st:attribute name="it" use="required" type="io.jenkins.plugins.echarts.AsyncConfigurableTrendChart">
+      The model of this trend chart, an AsyncConfigurableTrendChart or an AsyncTrendChart.
+    </st:attribute>
+    <st:attribute name="configurationId" use="optional" type="String">
+      ID of the configuration of the job's trend chart (the configurationId of the trend-chart tag). The chart uses
+      the configuration that the user stored with this ID in the browser's local storage. If not set, the chart uses
+      the default configuration.
+    </st:attribute>
+    <st:attribute name="job" use="optional" type="hudson.model.Job">
+      The job of the builds. If set together with urlName, clicking on the chart opens the results of the selected
+      build.
+    </st:attribute>
+    <st:attribute name="urlName" use="optional" type="String">
+      The URL of the results relative to a build, e.g. "testReport".
+    </st:attribute>
+    <st:attribute name="height" use="optional" type="Integer">
+      The height of the chart in pixels. If not set, the chart fills the remaining height of the card (at least 120
+      pixels).
+    </st:attribute>
+  </st:documentation>
+
+  <j:if test="${it.isTrendVisible()}">
+    <j:set var="generatedId" value="${h.generateId()}" />
+
+    <st:adjunct includes="io.jenkins.plugins.echarts"/>
+    <st:bind value="${it}" var="cardTrendProxy${generatedId}" />
+
+    <j:set var="buildUrl" value="" />
+    <j:if test="${job != null and !empty(urlName)}">
+      <j:set var="buildUrl" value="${rootURL}/${job.url}" />
+    </j:if>
+
+    <j:set var="chartStyle" value="" />
+    <j:if test="${!empty(height)}">
+      <j:set var="chartStyle" value="flex: none; height: ${height}px" />
+    </j:if>
+    <div class="echarts-card-trend"
+         style="${chartStyle}"
+         data-proxy="cardTrendProxy${generatedId}"
+         data-configuration-id="${configurationId}"
+         data-build-url="${buildUrl}"
+         data-url-name="${urlName}" />
+
+    <st:adjunct includes="io.jenkins.plugins.echarts.render-card-trend-chart"/>
+  </j:if>
+</j:jelly>
