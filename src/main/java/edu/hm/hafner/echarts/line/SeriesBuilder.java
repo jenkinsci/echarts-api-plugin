@@ -16,6 +16,7 @@ import edu.hm.hafner.util.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -90,7 +91,8 @@ public abstract class SeriesBuilder<T> {
             }
             var series = computeSeries(current.getResult());
             if (!series.isEmpty()) {
-                valuesPerBuildNumber.put(current.getBuild(), series);
+                // copy the series, since missing values will be added (the series might be immutable)
+                valuesPerBuildNumber.put(current.getBuild(), new HashMap<>(series));
             }
 
             if (configuration.isBuildCountDefined()) {
@@ -117,7 +119,9 @@ public abstract class SeriesBuilder<T> {
     }
 
     /**
-     * Returns the series to plot for the specified build result.
+     * Returns the series to plot for the specified build result. The returned map is not modified by this builder, so
+     * it might be an immutable map (e.g., created by {@link Map#of()}). Series that are missing in this build but that
+     * are part of other builds are shown with the value 0.
      *
      * @param current the result of the current build for which the series should be computed
      * @return the series to plot

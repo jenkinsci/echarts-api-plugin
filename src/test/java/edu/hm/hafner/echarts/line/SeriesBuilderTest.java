@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -157,6 +158,27 @@ class SeriesBuilderTest {
             assertThat(result.getSeries(SECOND_KEY)).isEqualTo(expected.get(1));
             assertThat(result.getSeries(THIRD_KEY)).isEqualTo(expected.get(2));
         }
+    }
+
+    @Test
+    void shouldAcceptImmutableSeries() {
+        var previous = Map.of(FIRST_KEY, 1.0, SECOND_KEY, 2.0);
+        var current = Map.of(FIRST_KEY, 3.0);
+        List<BuildResult<Map<String, Double>>> runs =
+                List.of(new BuildResult<>(new Build(2), current), new BuildResult<>(new Build(1), previous));
+        var seriesBuilder = new SeriesBuilder<Map<String, Double>>() {
+            @Override
+            protected Map<String, Double> computeSeries(final Map<String, Double> series) {
+                return series;
+            }
+        };
+
+        var result = seriesBuilder.createDataSet(new ChartModelConfiguration(), runs);
+
+        assertThat(result.getDataSetIds()).containsExactlyInAnyOrder(FIRST_KEY, SECOND_KEY);
+        assertThat(result.getSeries(FIRST_KEY)).containsExactly(1.0, 3.0);
+        assertThat(result.getSeries(SECOND_KEY)).containsExactly(2.0, 0.0);
+        assertThat(current).containsOnlyKeys(FIRST_KEY);
     }
 
     private static ChartModelConfiguration createWithBuildCount(final int count) {
