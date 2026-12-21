@@ -400,7 +400,7 @@ const echartsJenkinsApi = {
         };
         chart.setOption(options, true);
         chart.resize();
-        if (chartClickedEventHandler !== null) {
+        if (typeof chartClickedEventHandler === 'function') {
             chart.getZr().on('click', params => {
                 const offset = 30;
                 if (params.offsetY > offset && chart.getHeight() - params.offsetY > offset) { // skip the legend and data zoom
