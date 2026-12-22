@@ -649,6 +649,128 @@ const echartsJenkinsApi = {
     },
 
     /**
+     * Renders a compact trend chart that fills the width of its container, e.g., a card on the build page. The chart
+     * has no configuration dialog: it uses the configuration that is stored in the local storage for the trend chart
+     * of the job (if the div has the attribute 'data-configuration-id'). The chart is resized with its container.
+     *
+     * @param {HTMLElement} chartDiv - the div where the chart should be shown in
+     * @param {Object} ajaxProxy - AJAX proxy of the endpoint in Jenkins Java model object, an AsyncConfigurableTrendChart
+     *     or an AsyncTrendChart
+     */
+    renderCardTrendChart: function (chartDiv, ajaxProxy) {
+        const configurationId = chartDiv.getAttribute('data-configuration-id');
+        const buildUrl = chartDiv.getAttribute('data-build-url');
+        const urlName = chartDiv.getAttribute('data-url-name');
+        let chartModel = null;
+
+        function readConfiguration() {
+            if (configurationId) {
+                return echartsJenkinsApi.readConfiguration('jenkins-echarts-trend-configuration-' + configurationId);
+            }
+            return {};
+        }
+
+        function createOptions(model) {
+            echartsJenkinsApi.fixEmphasis(model);
+
+            const textColor = echartsJenkinsApi.getTextColor();
+            return {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    type: 'scroll',
+                    top: 0,
+                    left: 'center',
+                    textStyle: {
+                        color: textColor
+                    }
+                },
+                grid: {
+                    left: 0,
+                    right: 10,
+                    bottom: 0,
+                    top: 30,
+                    containLabel: true
+                },
+                xAxis: [{
+                    type: 'category',
+                    boundaryGap: false,
+                    data: model.domainAxisLabels,
+                    axisLabel: {
+                        color: textColor,
+                        showMaxLabel: true
+                    }
+                }],
+                yAxis: [{
+                    type: 'value',
+                    min: model.zeroBasedYAxis ? 0 : (model.rangeMin ?? 'dataMin'),
+                    max: model.rangeMax ?? 'dataMax',
+                    axisLabel: {
+                        color: textColor
+                    },
+                    minInterval: model.integerRangeAxis ? 1 : null
+                }],
+                series: model.series
+            };
+        }
+
+        const chart = echarts.init(chartDiv);
+        chartDiv.echart = chart;
+
+        function redraw(json, configuration) {
+            chart.hideLoading();
+            chartModel = JSON.parse(echartsJenkinsApi.resolveJenkinsColors(json));
+            if (configurationId) {
+                chartModel.zeroBasedYAxis = configuration.zeroBasedYAxis === 'true'; // NOPMD
+            }
+            chart.setOption(createOptions(chartModel), true);
+        }
+
+        function render() {
+            const configuration = readConfiguration();
+            const callback = function (response) {
+                redraw(response.responseJSON, configuration);
+            };
+            if (typeof ajaxProxy.getConfigurableBuildTrendModel === 'function') {
+                ajaxProxy.getConfigurableBuildTrendModel(JSON.stringify(configuration), callback);
+            }
+            else {
+                ajaxProxy.getBuildTrendModel(callback);
+            }
+        }
+
+        if (buildUrl && urlName) {
+            chart.getZr().on('click', function (params) {
+                const pointInPixel = [params.offsetX, params.offsetY];
+                if (!chartModel || !chart.containPixel('grid', pointInPixel)) {
+                    return;
+                }
+                const index = chart.convertFromPixel('grid', pointInPixel)[0];
+                const builds = chartModel.buildNumbers || [];
+                if (index >= 0 && index < builds.length && builds[index] > 0) {
+                    const url = buildUrl + builds[index] + '/' + urlName;
+                    const event = params.event;
+                    if (event && (event.ctrlKey || event.metaKey)) {
+                        window.open(url, '_blank');
+                    }
+                    else {
+                        window.location.assign(url);
+                    }
+                }
+            });
+        }
+
+        chart.showLoading('default', {text: '', maskColor: 'rgba(0, 0, 0, 0)'});
+        render();
+
+        new ResizeObserver(function () {
+            chart.resize();
+        }).observe(chartDiv);
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+    },
+
+    /**
      * Renders all div elements that have the class 'echarts-pie-chart' using ECharts.
      */
     renderPieCharts: function () {
