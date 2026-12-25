@@ -113,6 +113,45 @@ You need to provide a unique ID for this chart and the corresponding model value
 The model must be the JSON representation of a corresponding `PieChartModel` instance.
 Such a model can be created with a couple of lines, see the class https://github.com/uhafner/echarts-build-trends/blob/main/src/main/java/edu/hm/hafner/echarts/PercentagePieChart.java[PercentagePieChart].
 
+[#treemap-details-link]
+=== Link to the details of a node in a tree map
+
+A click in a tree map zooms into the selected node, so it cannot be used to open the details of this node as well.
+If you want to provide such details (e.g., the source code of a file), you can show a link above the tree map using the provided `treemap-details-link` tag:
+
+[source,xml,linenums]
+.index.jelly
+----
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:c="/charts">
+
+    [...]
+    <c:treemap-details-link id="files-details"/>
+    <div id="files-treemap"/>
+    [...]
+
+</j:jelly>
+----
+
+As long as no file is selected, a hint is shown.
+You can replace the text of this hint with the optional attribute `hint`.
+
+Call the function `showTreeMapDetailsLink` each time after the options of the chart have been set.
+You need to provide a function that returns the name, the URL, and an optional tooltip for the data of a node.
+If a node has no details (e.g., a folder), then return `undefined`:
+
+[source,javascript,linenums]
+.treemap.js
+----
+chart.setOption(options);
+echartsJenkinsApi.showTreeMapDetailsLink(chart, 'files-details', function (node) {
+    if (!node.fileId) {
+        return undefined;
+    }
+    return {name: node.name, url: 'file/' + encodeURIComponent(node.fileId), tooltip: node.path};
+});
+----
+
 [#trend-charts]
 === Trend charts on the job level view
 

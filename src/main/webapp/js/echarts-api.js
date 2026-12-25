@@ -96,6 +96,69 @@ const echartsJenkinsApi = {
     },
 
     /**
+     * Shows a link to the details of the selected node of a tree map. A click in a tree map zooms into the selected
+     * node, so it cannot be used to open the details of this node as well. Therefore, the link is shown in the element
+     * that is created by the tag <code>treemap-details-link</code> of the tag library <code>/charts</code>.
+     *
+     * Call this function each time after the options of the chart have been set: the new options reset the zoom of the
+     * tree map, so the link is hidden until a node is selected again.
+     *
+     * @param {Object} chart - the ECharts instance of the tree map
+     * @param {String} id - the ID of the element that shows the link
+     * @param {Function} getDetails - returns the details of a node as an object with the properties <code>name</code>
+     *     (the text of the link), <code>url</code> (the target of the link) and <code>tooltip</code> (optional, e.g., the
+     *     path of a file). The parameter is the data of the node, i.e., the element of the data of the series. If a node
+     *     has no details (e.g., a folder), then the function must return <code>undefined</code>.
+     */
+    showTreeMapDetailsLink: function (chart, id, getDetails) {
+        const NO_SELECTION = -1;
+        const element = document.getElementById(id);
+        const hint = element.querySelector('.echarts-treemap-details-hint');
+        const link = element.querySelector('.echarts-treemap-details-link');
+        const name = element.querySelector('.echarts-treemap-details-name');
+        let selectedIndex = NO_SELECTION; // the index of the node that is shown in the link
+
+        function hideLink() {
+            link.hidden = true;
+            link.removeAttribute('href');
+            hint.hidden = false;
+            selectedIndex = NO_SELECTION;
+        }
+
+        function showLink(details, index) {
+            name.textContent = details.name;
+            link.href = details.url;
+            link.title = details.tooltip || '';
+            link.hidden = false;
+            hint.hidden = true;
+            selectedIndex = index;
+        }
+
+        function onNodeClicked(params) {
+            // the events of the breadcrumb have no data, the last entry of the breadcrumb is the selected node itself
+            if (!params.data && params.nodeData && params.nodeData.dataIndex === selectedIndex) {
+                return;
+            }
+            const details = params.data ? getDetails(params.data) : undefined;
+            if (details) {
+                showLink(details, params.dataIndex);
+            }
+            else {
+                hideLink();
+            }
+        }
+
+        // replace the listener of the previous call, all other listeners of the chart are preserved
+        if (element.treeMapClickListener) {
+            chart.off('click', element.treeMapClickListener);
+        }
+        element.treeMapClickListener = onNodeClicked;
+        chart.on('click', onNodeClicked);
+
+        hideLink();
+    },
+
+    /**
      * Fixes the emphasis of the series elements in the specified model.
      *
      * @param {String} model - the model that contains the chart series

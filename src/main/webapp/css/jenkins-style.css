@@ -5,6 +5,18 @@
     display: block;
 }
 
+/* The height is fixed so that the tree map does not move if the link is shown */
+.echarts-treemap-details {
+    height: 1.5rem;
+    line-height: 1.5rem;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: none;
+    color: var(--text-color-secondary);
+}
+
 .range-slider {
     width: 100%;
 }

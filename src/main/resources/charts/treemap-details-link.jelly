@@ -1,0 +1,25 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+  <st:documentation>
+    Creates a row that shows a link to the details of the selected node of a tree map. Place this row above the div
+    element of the tree map. As long as no node with details is selected, a hint is shown. Call the function
+    echartsJenkinsApi.showTreeMapDetailsLink (see echarts-api.js) after the tree map has been rendered to connect the
+    tree map with this row.
+
+    <st:attribute name="id" use="required" type="String">
+      The unique ID of the row.
+    </st:attribute>
+    <st:attribute name="hint" use="optional" type="String">
+      The hint that is shown if no node is selected. By default, the hint refers to files.
+    </st:attribute>
+
+  </st:documentation>
+
+  <st:adjunct includes="io.jenkins.plugins.echarts"/>
+
+  <div id="${id}" class="echarts-treemap-details" aria-live="polite">
+    <span class="echarts-treemap-details-hint"><j:choose><j:when test="${attrs.hint != null}">${attrs.hint}</j:when><j:otherwise>${%hint}</j:otherwise></j:choose></span>
+    <a class="echarts-treemap-details-link" hidden="hidden">${%details} <strong class="echarts-treemap-details-name"/></a>
+  </div>
+
+</j:jelly>
