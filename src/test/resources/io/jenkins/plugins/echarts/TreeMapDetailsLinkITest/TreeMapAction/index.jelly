@@ -1,0 +1,10 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout" xmlns:c="/charts">
+  <st:header name="Content-Type" value="text/html;charset=UTF-8"/>
+  <l:layout title="Tree Map">
+    <l:main-panel>
+      <c:treemap-details-link id="default"/>
+      <c:treemap-details-link id="custom" hint="Select a &lt;b&gt;package&lt;/b&gt;"/>
+    </l:main-panel>
+  </l:layout>
+</j:jelly>
