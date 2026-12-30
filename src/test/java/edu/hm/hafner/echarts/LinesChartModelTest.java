@@ -3,8 +3,6 @@ package edu.hm.hafner.echarts;
 import static edu.hm.hafner.echarts.assertions.Assertions.assertThat;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 
-import edu.hm.hafner.echarts.LineSeries.FilledMode;
-import edu.hm.hafner.echarts.LineSeries.StackedMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +14,7 @@ import org.junit.jupiter.api.Test;
  *
  * @author Ullrich Hafner
  */
+@SuppressWarnings("deprecation")
 class LinesChartModelTest {
     private static final String COLOR = "#fff";
     private static final List<String> BUILDS = Arrays.asList("#1", "#2", "#3");
@@ -53,7 +52,8 @@ class LinesChartModelTest {
     @Test
     void testGetSeries() {
         var model = new LinesChartModel();
-        var series = new LineSeries("TestName", "TestColor", StackedMode.STACKED, FilledMode.FILLED);
+        var series =
+                new LineSeries("TestName", "TestColor", LineSeries.StackedMode.STACKED, LineSeries.FilledMode.FILLED);
 
         model.addSeries(series);
 
@@ -84,9 +84,9 @@ class LinesChartModelTest {
         for (int i = 0; i < 5; i++) {
             builds.add("#" + (i + 1));
         }
-        series.add(new LineSeries("High", COLOR, StackedMode.STACKED, FilledMode.FILLED));
-        series.add(new LineSeries("Normal", COLOR, StackedMode.STACKED, FilledMode.FILLED));
-        series.add(new LineSeries("Low", COLOR, StackedMode.STACKED, FilledMode.FILLED));
+        series.add(new LineSeries("High", COLOR, LineSeries.StackedMode.STACKED, LineSeries.FilledMode.FILLED));
+        series.add(new LineSeries("Normal", COLOR, LineSeries.StackedMode.STACKED, LineSeries.FilledMode.FILLED));
+        series.add(new LineSeries("Low", COLOR, LineSeries.StackedMode.STACKED, LineSeries.FilledMode.FILLED));
 
         for (LineSeries severity : series) {
             for (int i = 0; i < 5; i++) {

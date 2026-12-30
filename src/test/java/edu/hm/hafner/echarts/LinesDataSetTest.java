@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
  * @author Lorenz Munsch
  * @author Ullrich Hafner
  */
+@SuppressWarnings("deprecation")
 class LinesDataSetTest {
     private static final String X_AXIS_LABEL = "X_AXIS_LABEL";
     private static final String FIRST_DATA_SET = "Eins";

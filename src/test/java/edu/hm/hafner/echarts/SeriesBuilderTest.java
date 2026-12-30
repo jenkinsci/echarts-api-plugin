@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  *
  * @author Florian Pirchmoser
  */
+@SuppressWarnings("deprecation")
 class SeriesBuilderTest {
     private static final ChartModelConfiguration CONFIG_BUILD_COUNT_NONE = createWithBuildCount(0);
     private static final ChartModelConfiguration CONFIG_BUILD_COUNT_ONE = createWithBuildCount(1);

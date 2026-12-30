@@ -27,7 +27,7 @@ import java.util.stream.Stream;
  * @author Ullrich Hafner
  * @deprecated use {@link edu.hm.hafner.echarts.line.SeriesBuilder} instead, which uses double values
  */
-@Deprecated(since = "6.3.0")
+@Deprecated(since = "6.5.0")
 public abstract class SeriesBuilder<T> {
     private final ResultTime resultTime;
 
