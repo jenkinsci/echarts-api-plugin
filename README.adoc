@@ -111,7 +111,7 @@ In the following snippet you see this tag in action (embedded in a https://githu
 
 You need to provide a unique ID for this chart and the corresponding model value.
 The model must be the JSON representation of a corresponding `PieChartModel` instance.
-Such a model can be created with a couple of lines, see the class https://github.com/uhafner/echarts-build-trends/blob/main/src/main/java/edu/hm/hafner/echarts/PercentagePieChart.java[PercentagePieChart].
+Such a model can be created with a couple of lines, see the class link:src/main/java/edu/hm/hafner/echarts/PercentagePieChart.java[PercentagePieChart].
 
 [#treemap-details-link]
 === Link to the details of a node in a tree map
