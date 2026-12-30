@@ -1,7 +1,8 @@
 package edu.hm.hafner.echarts.line;
 
 import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.summingDouble;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
 
@@ -34,15 +35,30 @@ import java.util.stream.Stream;
  */
 public abstract class SeriesBuilder<T> {
     private final ResultTime resultTime;
+    private final MissingValues missingValues;
 
-    /** Creates a new {@link SeriesBuilder}. */
+    /** Creates a new {@link SeriesBuilder} that shows missing values as 0. */
     protected SeriesBuilder() {
-        this(new ResultTime());
+        this(MissingValues.ZERO);
+    }
+
+    /**
+     * Creates a new {@link SeriesBuilder}.
+     *
+     * @param missingValues determines how to show a series in builds that do not provide a value for this series
+     */
+    protected SeriesBuilder(final MissingValues missingValues) {
+        this(new ResultTime(), missingValues);
     }
 
     @VisibleForTesting
     SeriesBuilder(final ResultTime resultTime) {
+        this(resultTime, MissingValues.ZERO);
+    }
+
+    private SeriesBuilder(final ResultTime resultTime, final MissingValues missingValues) {
         this.resultTime = resultTime;
+        this.missingValues = missingValues;
     }
 
     /**
@@ -114,14 +130,16 @@ public abstract class SeriesBuilder<T> {
                 .collect(toSet());
 
         for (Map<String, Double> series : valuesPerBuildNumber.values()) {
-            dataSets.forEach(dataSet -> series.putIfAbsent(dataSet, 0.0));
+            dataSets.forEach(dataSet -> series.putIfAbsent(dataSet, missingValues.getValue()));
+            series.replaceAll((dataSet, value) -> value.isNaN() ? missingValues.getValue() : value);
         }
     }
 
     /**
      * Returns the series to plot for the specified build result. The returned map is not modified by this builder, so
      * it might be an immutable map (e.g., created by {@link Map#of()}). Series that are missing in this build but that
-     * are part of other builds are shown with the value 0.
+     * are part of other builds (or that have the value {@link Double#NaN}) are shown as configured by
+     * {@link MissingValues}: either with the value 0 or as a gap.
      *
      * @param current the result of the current build for which the series should be computed
      * @return the series to plot
@@ -161,7 +179,8 @@ public abstract class SeriesBuilder<T> {
     }
 
     /**
-     * Aggregates multiple series per day to one single series per day by computing the average value.
+     * Aggregates multiple series per day to one single series per day by computing the average value. Builds without a
+     * value are ignored if missing values are shown as a gap.
      *
      * @param multiSeriesPerDate the values given as multiple series per day
      * @return the values as one series per day (average)
@@ -173,14 +192,25 @@ public abstract class SeriesBuilder<T> {
         for (Entry<LocalDate, List<Map<String, Double>>> entry : multiSeriesPerDate.entrySet()) {
             var seriesPerDay = entry.getValue();
 
-            var mapOfDay = seriesPerDay.stream()
+            var valuesOfDay = seriesPerDay.stream()
                     .flatMap(m -> m.entrySet().stream())
-                    .collect(groupingBy(Entry::getKey, summingDouble(Entry::getValue)));
-            var averagePerDay =
-                    mapOfDay.entrySet().stream().collect(toMap(Entry::getKey, e -> e.getValue() / seriesPerDay.size()));
+                    .collect(groupingBy(Entry::getKey, mapping(Entry::getValue, toList())));
+            var averagePerDay = valuesOfDay.entrySet().stream()
+                    .collect(toMap(Entry::getKey, e -> computeAverage(e.getValue(), seriesPerDay.size())));
             seriesPerDate.put(entry.getKey(), averagePerDay);
         }
         return seriesPerDate;
+    }
+
+    private double computeAverage(final List<Double> values, final int numberOfBuilds) {
+        if (missingValues == MissingValues.ZERO) {
+            return values.stream().mapToDouble(Double::doubleValue).sum() / numberOfBuilds;
+        }
+        return values.stream()
+                .filter(value -> !value.isNaN())
+                .mapToDouble(Double::doubleValue)
+                .average()
+                .orElse(missingValues.getValue());
     }
 
     /**
