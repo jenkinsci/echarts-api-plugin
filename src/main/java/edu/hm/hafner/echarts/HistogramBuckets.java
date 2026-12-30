@@ -25,6 +25,7 @@ import java.util.stream.LongStream;
  *
  * @author Ullrich Hafner
  */
+@SuppressWarnings("PMD.DataClass") // the buckets are converted to JSON
 public final class HistogramBuckets {
     /** The maximum number of buckets. */
     public static final int MAX_BUCKETS = 10;
@@ -34,6 +35,7 @@ public final class HistogramBuckets {
 
     private final List<String> labels;
     private final List<Integer> counts;
+    private final List<Long> lowerBounds;
 
     /**
      * Distributes the specified values into the buckets of a histogram.
@@ -43,7 +45,7 @@ public final class HistogramBuckets {
      */
     public static HistogramBuckets distribute(final Collection<Long> values) {
         if (values.isEmpty()) {
-            return new HistogramBuckets(List.of(), List.of());
+            return new HistogramBuckets(List.of(), List.of(), List.of());
         }
 
         var min = values.stream().mapToLong(Long::longValue).min().orElseThrow();
@@ -108,9 +110,10 @@ public final class HistogramBuckets {
         return bounds;
     }
 
-    private HistogramBuckets(final List<String> labels, final List<Integer> counts) {
+    private HistogramBuckets(final List<String> labels, final List<Integer> counts, final List<Long> lowerBounds) {
         this.labels = labels;
         this.counts = counts;
+        this.lowerBounds = lowerBounds;
     }
 
     /**
@@ -131,6 +134,19 @@ public final class HistogramBuckets {
         return counts;
     }
 
+    /**
+     * Returns the inclusive lower bounds of the buckets in ascending order. A value belongs to the last bucket whose
+     * lower bound is less than or equal to the value. So bucket {@code i} contains all values {@code v} with
+     * {@code bounds[i] <= v < bounds[i + 1]}, and the last bucket contains all values that are greater than or equal to
+     * its lower bound. These bounds can be used to select the values of a bucket, e.g., when a bar of the histogram is
+     * clicked.
+     *
+     * @return the lower bounds
+     */
+    public List<Long> getLowerBounds() {
+        return lowerBounds;
+    }
+
     private int getLargestCount() {
         return counts.stream().mapToInt(Integer::intValue).max().orElse(0);
     }
@@ -148,7 +164,7 @@ public final class HistogramBuckets {
             values.forEach(value -> counts[getBucket(value)]++);
 
             return new HistogramBuckets(
-                    createLabels(), Arrays.stream(counts).boxed().toList());
+                    createLabels(), Arrays.stream(counts).boxed().toList(), lowerBounds);
         }
 
         private int getBucket(final long value) {

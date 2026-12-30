@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -159,6 +160,67 @@ class SeriesBuilderTest {
         }
     }
 
+    @Test
+    void shouldAcceptImmutableSeries() {
+        var previous = Map.of(FIRST_KEY, 1.0, SECOND_KEY, 2.0);
+        var current = Map.of(FIRST_KEY, 3.0);
+        List<BuildResult<Map<String, Double>>> runs =
+                List.of(new BuildResult<>(new Build(2), current), new BuildResult<>(new Build(1), previous));
+        var seriesBuilder = new SeriesBuilder<Map<String, Double>>() {
+            @Override
+            protected Map<String, Double> computeSeries(final Map<String, Double> series) {
+                return series;
+            }
+        };
+
+        var result = seriesBuilder.createDataSet(new ChartModelConfiguration(), runs);
+
+        assertThat(result.getDataSetIds()).containsExactlyInAnyOrder(FIRST_KEY, SECOND_KEY);
+        assertThat(result.getSeries(FIRST_KEY)).containsExactly(1.0, 3.0);
+        assertThat(result.getSeries(SECOND_KEY)).containsExactly(2.0, 0.0);
+        assertThat(current).containsOnlyKeys(FIRST_KEY);
+    }
+
+    @Test
+    void shouldShowMissingValuesAsGap() {
+        var result = new MapSeriesBuilder(MissingValues.GAP)
+                .createDataSet(
+                        new ChartModelConfiguration(),
+                        List.of(
+                                createResult(3, NEXT_DAY, Map.of(FIRST_KEY, 5.0, SECOND_KEY, 14.0)),
+                                createResult(2, DAY, Map.of(FIRST_KEY, 3.0, SECOND_KEY, Double.NaN)),
+                                createResult(1, PREVIOUS_DAY, Map.of(FIRST_KEY, 1.0))));
+
+        assertThat(result.getSeries(FIRST_KEY)).containsExactly(1.0, 3.0, 5.0);
+        assertThat(result.getSeries(SECOND_KEY)).containsExactly(Double.NaN, Double.NaN, 14.0);
+        assertThat(result.getMinimumValue()).isEqualTo(1.0);
+        assertThat(result.getMaximumValue()).isEqualTo(14.0);
+    }
+
+    @Test
+    void shouldIgnoreMissingValuesInAverageOfDay() {
+        TimeFacade.reset();
+        var runs = List.of(
+                createResult(3, SAME_DAY, Map.of(FIRST_KEY, 4.0, SECOND_KEY, 14.0)),
+                createResult(2, DAY, Map.of(FIRST_KEY, 2.0)),
+                createResult(1, PREVIOUS_DAY, Map.of(FIRST_KEY, 1.0)));
+
+        var gaps = new MapSeriesBuilder(MissingValues.GAP).createDataSet(CONFIG_BUILD_DATE, runs);
+
+        assertThat(gaps.getSeries(FIRST_KEY)).containsExactly(1.0, 3.0);
+        assertThat(gaps.getSeries(SECOND_KEY)).containsExactly(Double.NaN, 14.0);
+
+        var zeros = new MapSeriesBuilder(MissingValues.ZERO).createDataSet(CONFIG_BUILD_DATE, runs);
+
+        assertThat(zeros.getSeries(FIRST_KEY)).containsExactly(1.0, 3.0);
+        assertThat(zeros.getSeries(SECOND_KEY)).containsExactly(0.0, 7.0);
+    }
+
+    private static BuildResult<Map<String, Double>> createResult(
+            final int buildNumber, final LocalDateTime buildTime, final Map<String, Double> series) {
+        return new BuildResult<>(createRun(buildNumber, buildTime).getBuild(), series);
+    }
+
     private static ChartModelConfiguration createWithBuildCount(final int count) {
         ChartModelConfiguration configuration = createConfiguration();
         when(configuration.isBuildCountDefined()).thenReturn(true);
@@ -192,6 +254,18 @@ class SeriesBuilderTest {
 
     private static List<Double> series(final Double... values) {
         return asList(values);
+    }
+
+    /** Uses the results as series. */
+    private static class MapSeriesBuilder extends SeriesBuilder<Map<String, Double>> {
+        MapSeriesBuilder(final MissingValues missingValues) {
+            super(missingValues);
+        }
+
+        @Override
+        protected Map<String, Double> computeSeries(final Map<String, Double> series) {
+            return series;
+        }
     }
 
     /** Dumb test implementation returning integers starting with 1 to n as series, three at a time. */

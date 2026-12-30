@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 /**
  * UI model for an ECharts line chart series property. Simple data bean that will be converted to JSON.
@@ -91,6 +92,12 @@ public class LineSeries {
         return filledMode == FilledMode.FILLED ? new AreaStyle() : null;
     }
 
+    /**
+     * Returns the values of this series.
+     *
+     * @return the values, {@link Double#NaN} for missing values
+     */
+    @JsonSerialize(contentUsing = MissingValueSerializer.class)
     public List<Double> getData() {
         return data;
     }

@@ -14,7 +14,8 @@ import java.util.stream.DoubleStream;
 /**
  * Model of a line chart with multiple data sets. A unique ID represents each data-set. The actual data of each data set
  * is stored in a list of double values which represent a value for an X-axis tick. To get multiple data sets correctly
- * aligned, the data points for each data set must contain exactly the same number of values.
+ * aligned, the data points for each data set must contain exactly the same number of values. Missing values are
+ * represented by {@link Double#NaN}.
  *
  * @author Ullrich Hafner
  */
@@ -62,7 +63,7 @@ public class LinesDataSet {
      * Returns the data series of the specified dataSetId.
      *
      * @param dataSetId the ID of the series
-     * @return the series (list of integer values for each X-Axis label)
+     * @return the series (list of double values for each X-Axis label, {@link Double#NaN} for missing values)
      */
     public List<Double> getSeries(final String dataSetId) {
         if (!containsSeries(dataSetId)) {
@@ -73,7 +74,7 @@ public class LinesDataSet {
     }
 
     /**
-     * Returns the minimum value within all data sets.
+     * Returns the minimum value within all data sets. Missing values are ignored.
      *
      * @return the minimum value
      * @throws NoSuchElementException if there is no value in the data set
@@ -83,7 +84,7 @@ public class LinesDataSet {
     }
 
     /**
-     * Returns the maximum value within all data sets.
+     * Returns the maximum value within all data sets. Missing values are ignored.
      *
      * @return the maximum value
      * @throws NoSuchElementException if there is no value in the data set
@@ -95,6 +96,7 @@ public class LinesDataSet {
     private DoubleStream streamAllValues() {
         return dataSetSeries.values().stream()
                 .flatMap(List::stream)
+                .filter(value -> !value.isNaN())
                 .map(this::round)
                 .mapToDouble(Double::doubleValue);
     }
@@ -138,6 +140,9 @@ public class LinesDataSet {
     }
 
     private double round(final double value) {
+        if (Double.isNaN(value)) {
+            return value; // Math.round would convert missing values to 0
+        }
         return Math.round(value * Math.pow(10, decimals)) / Math.pow(10, decimals);
     }
 

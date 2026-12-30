@@ -5,6 +5,7 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import edu.hm.hafner.echarts.AreaStyle;
 import edu.hm.hafner.echarts.line.LineSeries.FilledMode;
 import edu.hm.hafner.echarts.line.LineSeries.StackedMode;
+import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +68,14 @@ class LineSeriesTest {
         lineSeries.add(22);
 
         assertThatJson(lineSeries).node("data").isArray().hasSize(1).contains(22.0);
+    }
+
+    @Test
+    void shouldWriteMissingValuesAsNull() {
+        var lineSeries = new LineSeries(
+                SEVERITY, COLOR, StackedMode.SEPARATE_LINES, FilledMode.LINES, List.of(Double.NaN, 0.0, 14.5));
+
+        assertThatJson(lineSeries.toString()).node("data").isEqualTo("[null, 0.0, 14.5]");
     }
 
     private String createLineSeries(final StackedMode stacked, final FilledMode lines) {

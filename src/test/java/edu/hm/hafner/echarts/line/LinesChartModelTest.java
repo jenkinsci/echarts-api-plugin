@@ -119,4 +119,16 @@ class LinesChartModelTest {
         assertThat(model.getRangeMax()).isEqualTo(45);
         assertThat(model.getRangeMin()).isEqualTo(5);
     }
+
+    @Test
+    void shouldIgnoreMissingValuesInVisibleRange() {
+        var model = new LinesChartModel();
+        model.addSeries(new LineSeries(
+                "CRAP", COLOR, StackedMode.SEPARATE_LINES, FilledMode.LINES, List.of(Double.NaN, 14.0, 5.0)));
+
+        model.computeVisibleRange();
+
+        assertThat(model.getRangeMax()).isEqualTo(14);
+        assertThat(model.getRangeMin()).isEqualTo(5);
+    }
 }

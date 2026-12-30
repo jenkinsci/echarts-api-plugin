@@ -136,14 +136,20 @@ public class LinesChartModel {
         return rangeMin;
     }
 
-    /** Computes the range of the data points in this model. The range is computed only once. */
+    /**
+     * Computes the range of the data points in this model. Missing values are ignored. The range is computed only once.
+     */
     public void computeVisibleRange() {
         rangeMax = streamValues().max().orElse(0);
         rangeMin = streamValues().min().orElse(0);
     }
 
     private DoubleStream streamValues() {
-        return series.stream().map(LineSeries::getData).flatMap(List::stream).mapToDouble(Number::doubleValue);
+        return series.stream()
+                .map(LineSeries::getData)
+                .flatMap(List::stream)
+                .mapToDouble(Number::doubleValue)
+                .filter(value -> !Double.isNaN(value));
     }
 
     /**
