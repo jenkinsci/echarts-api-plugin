@@ -12,7 +12,7 @@ import io.jenkins.plugins.util.PluginArchitectureRules;
  * @author Ullrich Hafner
  */
 @SuppressWarnings("hideutilityclassconstructor")
-@AnalyzeClasses(packages = "io.jenkins.plugins.echarts")
+@AnalyzeClasses(packages = {"io.jenkins.plugins.echarts", "edu.hm.hafner.echarts"})
 class PluginArchitectureTest {
     @ArchTest
     static final ArchRule NO_EXCEPTIONS_WITH_NO_ARG_CONSTRUCTOR =

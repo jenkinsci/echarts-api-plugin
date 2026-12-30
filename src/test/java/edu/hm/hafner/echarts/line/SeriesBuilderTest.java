@@ -140,6 +140,7 @@ class SeriesBuilderTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("createDataSetData")
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldCreateDataSet(
             @SuppressWarnings("unused") final String testName,
             final ResultTime time,

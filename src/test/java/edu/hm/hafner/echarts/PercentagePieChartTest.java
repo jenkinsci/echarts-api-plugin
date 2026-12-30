@@ -33,6 +33,7 @@ class PercentagePieChartTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldComputeColorWithCustomMapper() {
         var chart = new PercentagePieChart();
 

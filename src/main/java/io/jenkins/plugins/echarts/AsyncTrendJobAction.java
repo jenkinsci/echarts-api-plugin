@@ -24,6 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * @author Ullrich Hafner
  */
+@SuppressWarnings("deprecation")
 public abstract class AsyncTrendJobAction<T extends BuildAction<?>> extends JobAction<T> implements AsyncTrendChart {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 

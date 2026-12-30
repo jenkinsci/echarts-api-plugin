@@ -44,8 +44,6 @@
     <changelist>999999-SNAPSHOT</changelist>
 
     <module.name>${project.groupId}.echarts</module.name>
-
-    <echarts-build-trends.version>6.4.0</echarts-build-trends.version>
   </properties>
 
   <dependencies>
@@ -68,38 +66,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>plugin-util-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>edu.hm.hafner</groupId>
-      <artifactId>echarts-build-trends</artifactId>
-      <version>${echarts-build-trends.version}</version>
-      <scope>provided</scope>
-      <exclusions>
-        <exclusion>
-          <groupId>com.github.spotbugs</groupId>
-          <artifactId>spotbugs-annotations</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>com.google.errorprone</groupId>
-          <artifactId>error_prone_annotations</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>edu.hm.hafner</groupId>
-          <artifactId>codingstyle</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>javax.annotation</groupId>
-          <artifactId>javax.annotation-api</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.apache.commons</groupId>
-          <artifactId>commons-lang3</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>tools.jackson.core</groupId>
-          <artifactId>jackson-databind</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
@@ -183,23 +149,19 @@
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-dependency-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>unpack-dependencies</id>
-            <goals>
-              <goal>unpack-dependencies</goal>
-            </goals>
-            <phase>generate-resources</phase>
-            <configuration>
-              <outputDirectory>${project.build.directory}/classes</outputDirectory>
-              <includeArtifactIds>echarts-build-trends</includeArtifactIds>
-              <excludeTypes>test-jar</excludeTypes>
-              <excludes>META-INF/**/*</excludes>
-            </configuration>
-          </execution>
-        </executions>
+        <groupId>org.assertj</groupId>
+        <artifactId>assertj-assertions-generator-maven-plugin</artifactId>
+        <configuration>
+          <packages combine.children="append">
+            <package>edu.hm.hafner.echarts</package>
+            <package>edu.hm.hafner.echarts.line</package>
+          </packages>
+          <excludes combine.children="append">
+            <exclude>.*BuildResult</exclude>
+            <exclude>.*JacksonFacade</exclude>
+          </excludes>
+          <entryPointClassPackage>edu.hm.hafner.echarts.assertions</entryPointClassPackage>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.revapi</groupId>
