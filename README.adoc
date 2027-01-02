@@ -152,6 +152,29 @@ echartsJenkinsApi.showTreeMapDetailsLink(chart, 'files-details', function (node)
 });
 ----
 
+[#line-chart-style]
+=== Style of line charts
+
+The model of a line chart defines whether the series are shown as lines or filled areas, and whether the Y-axis starts at zero or at the smallest value.
+If users should be able to change this style in your view, you do not need to create a new model on the server.
+Apply the selected style to the model before you render the chart:
+
+[source,javascript,linenums]
+.trend.js
+----
+const canSelectAreas = !echartsJenkinsApi.isStacked(model); // otherwise, hide this control
+const useAreasByDefault = echartsJenkinsApi.isAreaChart(model);
+
+const styledModel = echartsJenkinsApi.applyLineChartStyle(model, {areaChart: true, zeroBasedYAxis: true});
+echartsJenkinsApi.renderConfigurableZoomableTrendChart('trend', styledModel, null, null);
+----
+
+Both properties of the style are optional: if a property is missing, then the default of the model is used.
+The original model is not changed.
+
+Charts with stacked series always use filled areas, so the property `areaChart` is ignored.
+The start of the Y-axis can be changed for all charts.
+
 [#trend-charts]
 === Trend charts on the job level view
 
