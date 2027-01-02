@@ -56,6 +56,7 @@
               <label class="form-check-label" for="zero-based-y-axis-${suffix}">
                 Start Y-axis from zero
               </label>
+              <div class="form-text">Charts with stacked areas always start from zero.</div>
             </div>
             <div class="mb-3">
               <div class="range-slider">

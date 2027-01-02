@@ -177,6 +177,73 @@ const echartsJenkinsApi = {
     },
 
     /**
+     * Returns whether the specified line chart consists of several series that are stacked. A stacked chart always uses
+     * filled areas and a Y-axis that starts at zero, so there is no need to offer these options to the user, see
+     * {@link applyLineChartStyle}. A chart with a single series is not stacked, even if the series is marked as stacked.
+     *
+     * @param {Object} model - the line chart model
+     * @return {Boolean} true if the chart is stacked, false otherwise
+     */
+    isStacked: function (model) {
+        return model.series.filter(series => Boolean(series.stack)).length > 1;
+    },
+
+    /**
+     * Returns whether the specified line chart uses filled areas.
+     *
+     * @param {Object} model - the line chart model
+     * @return {Boolean} true if at least one of the series is shown as a filled area, false if there are only lines
+     */
+    isAreaChart: function (model) {
+        return model.series.some(series => Boolean(series.areaStyle));
+    },
+
+    /**
+     * Applies the style that has been selected by the user to the specified line chart. Properties that are not part of
+     * the style keep the default value of the model. The style of stacked charts cannot be changed: without the areas
+     * it is not visible that the values are stacked, and the Y-axis always starts at zero.
+     *
+     * @param {Object} model - the line chart model, will not be changed
+     * @param {Object} style - the selected style with the optional Boolean properties <code>areaChart</code> (use filled
+     *     areas or lines) and <code>zeroBasedYAxis</code> (start the Y-axis at zero or at the minimum)
+     * @return {Object} a copy of the model that uses the specified style
+     */
+    applyLineChartStyle: function (model, style) {
+        const styledModel = Object.assign({}, model);
+        if (echartsJenkinsApi.isStacked(model)) {
+            return styledModel;
+        }
+        styledModel.zeroBasedYAxis = style.zeroBasedYAxis ?? model.zeroBasedYAxis;
+        const useAreas = style.areaChart;
+        if (typeof useAreas === 'boolean') {
+            // same properties as in the Java class LineSeries
+            styledModel.series = model.series.map(series => Boolean(series.areaStyle) === useAreas
+                ? series
+                : Object.assign({}, series, {
+                    areaStyle: useAreas ? {normal: true} : null,
+                    emphasis: useAreas ? null : {disabled: true}
+                }));
+            echartsJenkinsApi.fixEmphasis(styledModel);
+        }
+        return styledModel;
+    },
+
+    /**
+     * Returns the minimum of the Y-axis of the specified line chart, to be used as property <code>min</code> of the
+     * axis. Stacked charts always start at zero (or at the smallest value if there are negative values): otherwise the
+     * lowest area would be cut off, and the proportions of the areas would be wrong.
+     *
+     * @param {Object} model - the line chart model
+     * @return {Number|String|Function} the minimum of the Y-axis
+     */
+    getYAxisMinimum: function (model) {
+        if (echartsJenkinsApi.isStacked(model)) {
+            return range => Math.min(0, range.min);
+        }
+        return model.zeroBasedYAxis ? 0 : (model.rangeMin ?? 'dataMin');
+    },
+
+    /**
      * Configures the content of the trend configuration dialog.
      *
      * @param {String} suffix - the suffix for the ID of the affected trend configuration dialog
@@ -454,7 +521,7 @@ const echartsJenkinsApi = {
             }],
             yAxis: [{
                 type: 'value',
-                min: chartModel.zeroBasedYAxis ? 0 : (chartModel.rangeMin ?? 'dataMin'),
+                min: echartsJenkinsApi.getYAxisMinimum(chartModel),
                 max: chartModel.rangeMax ?? 'dataMax',
                 axisLabel: {},
                 minInterval: chartModel.integerRangeAxis ? 1 : null
@@ -556,7 +623,7 @@ const echartsJenkinsApi = {
                 ],
                 yAxis: [{
                     type: 'value',
-                    min: chartModel.zeroBasedYAxis ? 0 : (chartModel.rangeMin ?? 'dataMin'),
+                    min: echartsJenkinsApi.getYAxisMinimum(chartModel),
                     max: chartModel.rangeMax ?? 'dataMax',
                     axisLabel: {
                         color: textColor
