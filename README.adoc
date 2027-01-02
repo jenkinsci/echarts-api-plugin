@@ -175,6 +175,25 @@ The original model is not changed.
 Charts with stacked series always use filled areas, so the property `areaChart` is ignored.
 The start of the Y-axis can be changed for all charts.
 
+[#hide-zero-values]
+=== Hide zero values in stacked line charts
+
+A series of a stacked line chart is drawn on top of the previous series, even if all of its values are zero.
+E.g., the red line of the failed tests is visible above the passed tests if there are no failures at all.
+Call `hideZeroValues` after the values have been added to show a gap in such cases:
+
+[source,java,linenums]
+.TrendChart.java
+----
+var failed = new LineSeries("Failed", JenkinsPalette.RED.normal(), StackedMode.STACKED, FilledMode.FILLED);
+failed.addAll(dataSet.getSeries("failed"));
+failed.hideZeroValues();
+----
+
+A zero next to another value is still part of the line, so a single failure is visible as well.
+The tooltip still shows the value 0.
+If you create the options of a line chart on your own, then call `echartsJenkinsApi.showHiddenZerosInTooltip(model)` before you render the chart.
+
 [#trend-charts]
 === Trend charts on the job level view
 

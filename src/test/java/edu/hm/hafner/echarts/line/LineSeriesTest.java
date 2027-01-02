@@ -78,6 +78,31 @@ class LineSeriesTest {
         assertThatJson(lineSeries.toString()).node("data").isEqualTo("[null, 0.0, 14.5]");
     }
 
+    @Test
+    void shouldHideZeroValuesWithoutNeighbors() {
+        assertThatJson(hideZeroValues(0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 3.0, 0.0, 4.0))
+                .node("data")
+                .isEqualTo("[null, null, 0.0, 2.0, 0.0, 0.0, 3.0, 0.0, 4.0]");
+        assertThatJson(hideZeroValues(1.0, 0.0, 0.0, 0.0, 1.0)).node("data").isEqualTo("[1.0, 0.0, null, 0.0, 1.0]");
+        assertThatJson(hideZeroValues(0.0, 0.0)).node("data").isEqualTo("[null, null]");
+        assertThatJson(hideZeroValues(0.0)).node("data").isEqualTo("[null]");
+        assertThatJson(hideZeroValues()).node("data").isEqualTo("[]");
+    }
+
+    @Test
+    void shouldWritePropertyOnlyIfZeroValuesAreHidden() {
+        assertThatJson(hideZeroValues(1.0)).node("zeroValuesHidden").isEqualTo(true);
+        assertThatJson(createLineSeries(StackedMode.STACKED, FilledMode.FILLED))
+                .node("zeroValuesHidden")
+                .isAbsent();
+    }
+
+    private String hideZeroValues(final Double... values) {
+        var lineSeries = new LineSeries(SEVERITY, COLOR, StackedMode.STACKED, FilledMode.FILLED, List.of(values));
+        lineSeries.hideZeroValues();
+        return lineSeries.toString();
+    }
+
     private String createLineSeries(final StackedMode stacked, final FilledMode lines) {
         return new LineSeries(SEVERITY, COLOR, stacked, lines).toString();
     }
