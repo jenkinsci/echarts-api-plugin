@@ -1,5 +1,7 @@
 package edu.hm.hafner.echarts.line;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import edu.hm.hafner.echarts.AreaStyle;
 import edu.hm.hafner.echarts.Emphasis;
 import edu.hm.hafner.echarts.ItemStyle;
@@ -34,6 +36,7 @@ public class LineSeries {
     private final ItemStyle itemStyle;
     private final StackedMode stackedMode;
     private final FilledMode filledMode;
+    private boolean zeroValuesHidden = false;
 
     /**
      * Creates a new instance of {@link LineSeries}.
@@ -127,6 +130,41 @@ public class LineSeries {
      */
     public final void addAll(final List<Double> values) {
         data.addAll(values);
+    }
+
+    /**
+     * Shows the value 0 as a gap. In a stacked chart, a series without values is otherwise drawn as a line on top of
+     * the other series: e.g., a red line for the failed tests is visible even if there are no failures at all. A zero
+     * next to another value is still part of the line, so the line starts and ends at zero and a single value between
+     * two zeros is visible.
+     *
+     * <p>Call this method after all values have been added. Do not use this method for series with missing values: the
+     * tooltip shows the value 0 for all gaps of this series.
+     */
+    public void hideZeroValues() {
+        zeroValuesHidden = true;
+
+        List<Double> original = List.copyOf(data);
+        for (int i = 0; i < original.size(); i++) {
+            if (isZero(original, i) && isZero(original, i - 1) && isZero(original, i + 1)) {
+                data.set(i, Double.NaN);
+            }
+        }
+    }
+
+    private boolean isZero(final List<Double> values, final int index) {
+        return index < 0 || index >= values.size() || Double.compare(Math.abs(values.get(index)), 0) == 0;
+    }
+
+    /**
+     * Returns whether the value 0 is shown as a gap.
+     *
+     * @return {@code true} if the value 0 is shown as a gap, {@code false} if it is part of the line
+     * @see #hideZeroValues()
+     */
+    @JsonInclude(Include.NON_DEFAULT)
+    public boolean isZeroValuesHidden() {
+        return zeroValuesHidden;
     }
 
     @Override

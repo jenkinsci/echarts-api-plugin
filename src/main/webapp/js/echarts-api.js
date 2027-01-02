@@ -177,6 +177,20 @@ const echartsJenkinsApi = {
     },
 
     /**
+     * Shows the value 0 in the tooltip for the gaps of all series that hide their zero values, see
+     * <code>LineSeries#hideZeroValues</code>. Otherwise, ECharts shows a dash for these values.
+     *
+     * @param {Object} model - the line chart model, will be changed
+     */
+    showHiddenZerosInTooltip: function (model) {
+        model.series.filter(series => series.zeroValuesHidden).forEach(series => {
+            series.tooltip = { // NOPMD
+                valueFormatter: value => echarts.format.addCommas(value || 0)
+            };
+        });
+    },
+
+    /**
      * Configures the content of the trend configuration dialog.
      *
      * @param {String} suffix - the suffix for the ID of the affected trend configuration dialog
@@ -402,6 +416,7 @@ const echartsJenkinsApi = {
         }
 
         echartsJenkinsApi.fixEmphasis(chartModel);
+        echartsJenkinsApi.showHiddenZerosInTooltip(chartModel);
 
         const options = {
             tooltip: {
@@ -502,6 +517,7 @@ const echartsJenkinsApi = {
 
         function createOptions(chartModel) {
             echartsJenkinsApi.fixEmphasis(chartModel);
+            echartsJenkinsApi.showHiddenZerosInTooltip(chartModel);
 
             const textColor = getComputedStyle(document.body).getPropertyValue('--text-color') || '#333';
             return {
