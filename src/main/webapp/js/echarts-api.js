@@ -178,8 +178,8 @@ const echartsJenkinsApi = {
 
     /**
      * Returns whether the specified line chart consists of several series that are stacked. A stacked chart always uses
-     * filled areas and a Y-axis that starts at zero, so there is no need to offer these options to the user, see
-     * {@link applyLineChartStyle}. A chart with a single series is not stacked, even if the series is marked as stacked.
+     * filled areas, so there is no need to offer this option to the user, see {@link applyLineChartStyle}. A chart with
+     * a single series is not stacked, even if the series is marked as stacked.
      *
      * @param {Object} model - the line chart model
      * @return {Boolean} true if the chart is stacked, false otherwise
@@ -200,8 +200,8 @@ const echartsJenkinsApi = {
 
     /**
      * Applies the style that has been selected by the user to the specified line chart. Properties that are not part of
-     * the style keep the default value of the model. The style of stacked charts cannot be changed: without the areas
-     * it is not visible that the values are stacked, and the Y-axis always starts at zero.
+     * the style keep the default value of the model. Stacked charts always keep their areas: without the areas it is not
+     * visible that the values are stacked.
      *
      * @param {Object} model - the line chart model, will not be changed
      * @param {Object} style - the selected style with the optional Boolean properties <code>areaChart</code> (use filled
@@ -209,13 +209,9 @@ const echartsJenkinsApi = {
      * @return {Object} a copy of the model that uses the specified style
      */
     applyLineChartStyle: function (model, style) {
-        const styledModel = Object.assign({}, model);
-        if (echartsJenkinsApi.isStacked(model)) {
-            return styledModel;
-        }
-        styledModel.zeroBasedYAxis = style.zeroBasedYAxis ?? model.zeroBasedYAxis;
+        const styledModel = Object.assign({}, model, {zeroBasedYAxis: style.zeroBasedYAxis ?? model.zeroBasedYAxis});
         const useAreas = style.areaChart;
-        if (typeof useAreas === 'boolean') {
+        if (typeof useAreas === 'boolean' && !echartsJenkinsApi.isStacked(model)) {
             // same properties as in the Java class LineSeries
             styledModel.series = model.series.map(series => Boolean(series.areaStyle) === useAreas
                 ? series
@@ -226,21 +222,6 @@ const echartsJenkinsApi = {
             echartsJenkinsApi.fixEmphasis(styledModel);
         }
         return styledModel;
-    },
-
-    /**
-     * Returns the minimum of the Y-axis of the specified line chart, to be used as property <code>min</code> of the
-     * axis. Stacked charts always start at zero (or at the smallest value if there are negative values): otherwise the
-     * lowest area would be cut off, and the proportions of the areas would be wrong.
-     *
-     * @param {Object} model - the line chart model
-     * @return {Number|String|Function} the minimum of the Y-axis
-     */
-    getYAxisMinimum: function (model) {
-        if (echartsJenkinsApi.isStacked(model)) {
-            return range => Math.min(0, range.min);
-        }
-        return model.zeroBasedYAxis ? 0 : (model.rangeMin ?? 'dataMin');
     },
 
     /**
@@ -521,7 +502,7 @@ const echartsJenkinsApi = {
             }],
             yAxis: [{
                 type: 'value',
-                min: echartsJenkinsApi.getYAxisMinimum(chartModel),
+                min: chartModel.zeroBasedYAxis ? 0 : (chartModel.rangeMin ?? 'dataMin'),
                 max: chartModel.rangeMax ?? 'dataMax',
                 axisLabel: {},
                 minInterval: chartModel.integerRangeAxis ? 1 : null
@@ -623,7 +604,7 @@ const echartsJenkinsApi = {
                 ],
                 yAxis: [{
                     type: 'value',
-                    min: echartsJenkinsApi.getYAxisMinimum(chartModel),
+                    min: chartModel.zeroBasedYAxis ? 0 : (chartModel.rangeMin ?? 'dataMin'),
                     max: chartModel.rangeMax ?? 'dataMax',
                     axisLabel: {
                         color: textColor

@@ -162,7 +162,7 @@ Apply the selected style to the model before you render the chart:
 [source,javascript,linenums]
 .trend.js
 ----
-const canChangeStyle = !echartsJenkinsApi.isStacked(model); // otherwise, hide the controls
+const canSelectAreas = !echartsJenkinsApi.isStacked(model); // otherwise, hide this control
 const useAreasByDefault = echartsJenkinsApi.isAreaChart(model);
 
 const styledModel = echartsJenkinsApi.applyLineChartStyle(model, {areaChart: true, zeroBasedYAxis: true});
@@ -172,9 +172,8 @@ echartsJenkinsApi.renderConfigurableZoomableTrendChart('trend', styledModel, nul
 Both properties of the style are optional: if a property is missing, then the default of the model is used.
 The original model is not changed.
 
-Charts with stacked series always use filled areas and a Y-axis that starts at zero, the style is ignored.
-Otherwise, the lowest area would be cut off.
-If you create the options of a line chart on your own, then use `echartsJenkinsApi.getYAxisMinimum(model)` as the minimum of the Y-axis.
+Charts with stacked series always use filled areas, so the property `areaChart` is ignored.
+The start of the Y-axis can be changed for all charts.
 
 [#trend-charts]
 === Trend charts on the job level view

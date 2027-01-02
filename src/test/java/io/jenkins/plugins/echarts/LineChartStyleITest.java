@@ -11,7 +11,6 @@ import hudson.model.RootAction;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import org.assertj.core.api.AbstractDoubleAssert;
 import org.assertj.core.api.ObjectAssert;
 import org.htmlunit.html.HtmlPage;
 import org.junit.jupiter.api.Test;
@@ -30,8 +29,7 @@ import org.xml.sax.SAXException;
 class LineChartStyleITest {
     private static final String STUBS = """
             var options;
-            var chart = { setOption: o => { options = o; }, resize: () => {}, hideLoading: () => {},
-                showLoading: () => {} };
+            var chart = { setOption: o => { options = o; }, resize: () => {} };
             window.echarts = { init: () => chart };
             window.jQuery3 = () => ({ resize: () => {} });
             """;
@@ -48,11 +46,11 @@ class LineChartStyleITest {
                 "var styled = echartsJenkinsApi.applyLineChartStyle(model, {areaChart: true, zeroBasedYAxis: true})");
         assertThatScript(page, "echartsJenkinsApi.isAreaChart(styled)").isEqualTo(true);
         assertThatScript(page, "styled.series[1].emphasis.focus").isEqualTo("series");
-        assertThatNumber(page, "echartsJenkinsApi.getYAxisMinimum(styled)").isEqualTo(0);
+        assertThatScript(page, "styled.zeroBasedYAxis").isEqualTo(true);
 
         // the original model is not changed, so the default style can be restored
         assertThatScript(page, "echartsJenkinsApi.isAreaChart(model)").isEqualTo(false);
-        assertThatScript(page, "echartsJenkinsApi.getYAxisMinimum(model)").isEqualTo("dataMin");
+        assertThatScript(page, "model.zeroBasedYAxis").isEqualTo(false);
     }
 
     @Test
@@ -71,34 +69,27 @@ class LineChartStyleITest {
         var page = getPage(jenkins);
         var model = createModel(StackedMode.SEPARATE_LINES, FilledMode.FILLED, 2);
         model.setZeroBasedYAxis(true);
-        model.setRangeMin(5);
         defineModel(page, model);
         page.executeJavaScript("var styled = echartsJenkinsApi.applyLineChartStyle(model, {})");
 
         assertThatScript(page, "echartsJenkinsApi.isAreaChart(styled)").isEqualTo(true);
-        assertThatNumber(page, "echartsJenkinsApi.getYAxisMinimum(styled)").isEqualTo(0);
+        assertThatScript(page, "styled.zeroBasedYAxis").isEqualTo(true);
 
         page.executeJavaScript("styled = echartsJenkinsApi.applyLineChartStyle(model, {zeroBasedYAxis: false})");
         assertThatScript(page, "echartsJenkinsApi.isAreaChart(styled)").isEqualTo(true);
-        assertThatNumber(page, "echartsJenkinsApi.getYAxisMinimum(styled)").isEqualTo(5);
+        assertThatScript(page, "styled.zeroBasedYAxis").isEqualTo(false);
     }
 
     @Test
-    void shouldNotChangeStyleOfStackedChart(final JenkinsRule jenkins) throws IOException, SAXException {
+    void shouldKeepAreasOfStackedChart(final JenkinsRule jenkins) throws IOException, SAXException {
         var page = getPage(jenkins);
-        var model = createModel(StackedMode.STACKED, FilledMode.FILLED, 2);
-        model.setRangeMin(5);
-        defineModel(page, model);
+        defineModel(page, createModel(StackedMode.STACKED, FilledMode.FILLED, 2));
         page.executeJavaScript(
-                "var styled = echartsJenkinsApi.applyLineChartStyle(model, {areaChart: false, zeroBasedYAxis: false})");
+                "var styled = echartsJenkinsApi.applyLineChartStyle(model, {areaChart: false, zeroBasedYAxis: true})");
 
         assertThatScript(page, "echartsJenkinsApi.isStacked(styled)").isEqualTo(true);
         assertThatScript(page, "echartsJenkinsApi.isAreaChart(styled)").isEqualTo(true);
-        assertThatNumber(page, "echartsJenkinsApi.getYAxisMinimum(styled)({min: 5, max: 9})")
-                .isEqualTo(0);
-        assertThatNumber(page, "echartsJenkinsApi.getYAxisMinimum(styled)({min: -5, max: 9})")
-                .as("negative values are still visible")
-                .isEqualTo(-5);
+        assertThatScript(page, "styled.zeroBasedYAxis").isEqualTo(true);
     }
 
     @Test
@@ -107,33 +98,25 @@ class LineChartStyleITest {
         defineModel(page, createModel(StackedMode.STACKED, FilledMode.FILLED, 1));
 
         assertThatScript(page, "echartsJenkinsApi.isStacked(model)").isEqualTo(false);
-        assertThatScript(page, "echartsJenkinsApi.getYAxisMinimum(model)").isEqualTo("dataMin");
+        assertThatScript(page, "model.zeroBasedYAxis").isEqualTo(false);
     }
 
     @Test
-    void shouldStartStackedTrendChartsAtZero(final JenkinsRule jenkins) throws IOException, SAXException {
+    void shouldRenderStackedChartWithSelectedStyle(final JenkinsRule jenkins) throws IOException, SAXException {
         var page = getPage(jenkins);
         defineModel(page, createModel(StackedMode.STACKED, FilledMode.FILLED, 2));
         page.executeJavaScript(STUBS);
 
-        page.executeJavaScript(
-                "echartsJenkinsApi.renderConfigurableZoomableTrendChart('chart', JSON.stringify(model), null, null)");
-        assertThatNumber(page, "options.yAxis[0].min({min: 5, max: 9})").isEqualTo(0);
+        page.executeJavaScript("echartsJenkinsApi.renderConfigurableZoomableTrendChart('chart', model, null, null)");
+        assertThatScript(page, "options.yAxis[0].min").isEqualTo("dataMin");
 
-        page.executeJavaScript("options = undefined;"
-                + "echartsJenkinsApi.renderTrendChart('chart', 'false',"
-                + " {getBuildTrendModel: callback => callback({responseJSON: JSON.stringify(model)})})");
-        assertThatNumber(page, "options.yAxis[0].min({min: 5, max: 9})").isEqualTo(0);
+        page.executeJavaScript("echartsJenkinsApi.renderConfigurableZoomableTrendChart('chart',"
+                + " echartsJenkinsApi.applyLineChartStyle(model, {zeroBasedYAxis: true}), null, null)");
+        assertThatScript(page, "options.yAxis[0].min === 0").isEqualTo(true);
     }
 
     private ObjectAssert<Object> assertThatScript(final HtmlPage page, final String script) {
         return assertThat(page.executeJavaScript(script).getJavaScriptResult()).as(script);
-    }
-
-    private AbstractDoubleAssert<?> assertThatNumber(final HtmlPage page, final String script) {
-        var result = page.executeJavaScript(script).getJavaScriptResult();
-        assertThat(result).as(script).isInstanceOf(Number.class);
-        return assertThat(((Number) result).doubleValue()).as(script);
     }
 
     private void defineModel(final HtmlPage page, final LinesChartModel model) {
